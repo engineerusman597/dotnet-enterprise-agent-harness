@@ -8,8 +8,6 @@ using Microsoft.Extensions.AI;
 
 namespace AgentHarness.Api;
 
-internal sealed record AgentRequest(string Prompt, Guid? SessionId = null, RunBudget? Budget = null);
-internal sealed record RunEntry(Guid Id, Guid SessionId, DateTimeOffset At, string Prompt, AgentResult Result);
 
 internal sealed class RunHistory
 {
@@ -68,10 +66,36 @@ internal static class AgentEndpoints
             return await next(context);
         });
         group.MapGet("/runs", (HttpContext ctx, RunHistory history) => history.Read(Tenant(ctx).Key));
-        group.MapGet("/settings", (IAgentModel model) => new { provider = model.Name, defaultBudget = new RunBudget() });
+        group.MapGet("/settings", (IAgentModel model) => new AgentSettings(model.Name, new RunBudget()));
         group.MapGet("/knowledge", async (HttpContext ctx, string query, KnowledgeIndex index, CancellationToken ct) =>
             query.Length is < 1 or > 512 ? Results.BadRequest() : Results.Ok(await index.SearchAsync(int.Parse(Tenant(ctx).Key), query, 4, ct)));
+        group.MapGet("/catalog", async (HttpContext ctx, int? version, CancellationToken ct) =>
+        {
+            var snapshot = await ReadStore(ctx).ReadAsync(version, ct);
+            if (snapshot == null) return Results.NotFound();
+            return Results.Ok(snapshot with
+            {
+                Entities = snapshot.Entities.Where(e => Visible(e.Schema.Name)).ToArray(),
+                Changes = snapshot.Changes.Where(c => Visible(c.Entity)).ToArray()
+            });
+        });
+        group.MapGet("/catalog/history", async (HttpContext ctx, CancellationToken ct) =>
+            (await ReadStore(ctx).HistoryAsync(ct)).Select(v => v with { Changes = v.Changes.Where(c => Visible(c.Entity)).ToArray() }));
+        group.MapGet("/tools", async (IConfiguration config, HttpContext ctx, CancellationToken ct) =>
+        {
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            deadline.CancelAfter(TimeSpan.FromSeconds(8));
+            await using var tools = await OpenTools(config, Tenant(ctx), deadline.Token);
+            return tools.Registered;
+        });
         group.MapPost("/runs", Execute);
+    }
+
+    private static bool Visible(string name) => name.StartsWith("[dbo].", StringComparison.Ordinal) && name != "[dbo].[SampleVersion]";
+    private static CatalogRepository ReadStore(HttpContext context)
+    {
+        var source = Tenant(context)["Source"]!;
+        return new(source, new SqlConnectionStringBuilder(source) { InitialCatalog = "HarnessMetadata" }.ConnectionString);
     }
 
     internal static IConfigurationSection Tenant(HttpContext context) => (IConfigurationSection)context.Items["tenant"]!;

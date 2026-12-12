@@ -1,0 +1,52 @@
+@page "/catalog"
+@rendermode InteractiveServer
+@inherits WorkspacePage
+<PageTitle>Semantic Catalog · Agent Harness</PageTitle>
+<div class="titlebar"><h1>Semantic catalog</h1>@if (catalog != null) { <span class="pill">Version @catalog.Version</span> }</div>
+@if (Error != null) { <p class="notice" role="alert">@Error</p> }
+@if (catalog != null)
+{
+    <div class="workgrid catalog-grid">
+        <section class="panel session-list"><label for="entity-search">Find an entity</label>
+            <input id="entity-search" type="search" @bind="filter" @bind:event="oninput" placeholder="Name or synonym" />
+            @foreach (var item in Matches)
+            {
+                <button class="@(entity == item ? "picked" : "")" @onclick="() => entity = item">@item.Schema.Label <small>@item.Schema.Kind</small></button>
+            }
+            @if (!Matches.Any()) { <p>No matching entities.</p> }
+        </section>
+        @if (entity != null)
+        {
+            <div class="stack"><section class="panel"><div class="titlebar"><h2>@entity.Schema.Label</h2><span class="pill">@entity.Definition.Status</span></div>
+                <p>@entity.Definition.Description</p><p class="meta">@entity.Schema.Name · @entity.Definition.Provenance</p>
+                @if (entity.Definition.Metric != null) { <p>@entity.Definition.Metric</p> }
+                <table><thead><tr><th>Column</th><th>SQL type</th><th>Nullable</th></tr></thead><tbody>
+                @foreach (var col in entity.Schema.Columns)
+                { <tr><th>@col.Name</th><td><code>@col.Type</code></td><td>@(col.Nullable ? "Yes" : "No")</td></tr> }
+                </tbody></table></section>
+                <section class="panel"><h2>Relationships</h2>
+                @foreach (var edge in Edges)
+                {
+                    <div class="edge"><strong>@edge.From.Schema.Label → @edge.Key.Target</strong><small>@string.Join(" · ", edge.Key.Parts.Select(p => $"{p.Column} → {p.TargetColumn}"))</small></div>
+                }
+                @if (!Edges.Any()) { <p>No cataloged foreign keys.</p> }
+                </section>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private CatalogVersion? catalog;
+    private CatalogEntity? entity;
+    private string filter = "";
+    private IEnumerable<CatalogEntity> Matches => catalog!.Entities.Where(e => e.Schema.Label.Contains(filter, StringComparison.OrdinalIgnoreCase)
+        || e.Definition.Synonyms.Any(s => s.Contains(filter, StringComparison.OrdinalIgnoreCase)));
+    private IEnumerable<(CatalogEntity From, SourceKey Key)> Edges => catalog!.Entities.SelectMany(e => e.Schema.Keys
+        .Where(k => k.Kind == "Foreign" && (k.Target == entity?.Schema.Name || e == entity)).Select(k => (e, k)));
+    protected override Task OnInitializedAsync() => Load(async ct =>
+    {
+        catalog = await Client.ReadAsync<CatalogVersion>("catalog", ct);
+        entity = catalog.Entities.FirstOrDefault(e => e.Schema.Label == "Orders") ?? catalog.Entities.FirstOrDefault();
+    });
+}

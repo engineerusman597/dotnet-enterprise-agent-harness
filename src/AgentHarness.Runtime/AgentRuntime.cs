@@ -7,8 +7,11 @@ public sealed record ToolSpec(string Name, string Description, JsonElement Schem
 public sealed record ToolCall(string Id, string Name, Dictionary<string, object?> Arguments);
 public sealed record Exchange(ToolCall Call, JsonElement Result);
 public sealed record ModelMove(string? Answer, ToolCall? Call, long Tokens);
-public sealed record AgentEvent(string Action, string? Tool, string Outcome, long ElapsedMs);
+public sealed record AgentEvent(string Action, string? Tool, string Outcome, long ElapsedMs, long? DurationMs = null, string? Detail = null);
 public sealed record AgentResult(string Status, string Answer, string Provider, long Tokens, long ElapsedMs, List<AgentEvent> Events);
+public sealed record AgentRequest(string Prompt, Guid? SessionId = null, RunBudget? Budget = null);
+public sealed record RunEntry(Guid Id, Guid SessionId, DateTimeOffset At, string Prompt, AgentResult Result);
+public sealed record AgentSettings(string Provider, RunBudget DefaultBudget);
 public sealed record RunBudget(int Steps = 6, int Tokens = 16000, int Seconds = 40);
 
 public interface IAgentModel
@@ -78,9 +81,11 @@ public sealed class AgentRuntime(IAgentModel model, IApprovalGate? approval = nu
                     return End("approval_required", "This action requires operator approval.");
                 }
                 trace.Add(new("policy", call.Name, "allowed", timer.ElapsedMilliseconds));
+                long started = timer.ElapsedMilliseconds;
                 JsonElement result = await session.InvokeAsync(call, ct);
                 string status = result.TryGetProperty("status", out var s) ? s.GetString() ?? "failed" : "failed";
-                trace.Add(new("tool", call.Name, status, timer.ElapsedMilliseconds));
+                trace.Add(new("tool", call.Name, status, timer.ElapsedMilliseconds, timer.ElapsedMilliseconds - started,
+                    $"Arguments: {string.Join(", ", call.Arguments.Keys)}. Response: {result.GetRawText().Length} characters."));
                 if (status != "ok") return End("tool_error", $"Tool returned {status}.");
                 if (result.GetRawText().Length > 48000) return End("budget_exhausted", "Tool result exceeded the context limit.");
                 context.Add(new(call, result));

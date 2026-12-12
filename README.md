@@ -4,7 +4,9 @@
 
 Enterprise databases encode meaning in keys, constraints, views and business definitions. An agent that only sees table names has too little context to interpret revenue, follow tenant boundaries or explain a result. This independent C# portfolio project builds toward a provider-independent runtime that can discover those structures, retrieve approved definitions and authorize each tool call.
 
-**Current milestone — M5, knowledge retrieval.** Qdrant serves cited, tenant-filtered passages from business documents and the versioned schema catalog. [Retrieval and indexing](docs/Retrieval.md)
+**Current milestone — M6, interactive playground.** Explore live catalog records, run tenant-scoped questions, and inspect each tool and policy event in the Blazor workspace. [Playground guide](docs/Playground.md)
+
+ Qdrant serves cited, tenant-filtered passages from business documents and the versioned schema catalog. [Retrieval and indexing](docs/Retrieval.md)
 
  The authenticated API runs a bounded tool loop with the deterministic provider or a configurable AWS Bedrock adapter. [Runtime and verification](docs/AgentHarness.md)
 

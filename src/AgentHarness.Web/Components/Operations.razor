@@ -1,0 +1,53 @@
+@page "/tools"
+@page "/changes"
+@page "/settings"
+@inherits WorkspacePage
+@inject NavigationManager Nav
+<PageTitle>@Title · Agent Harness</PageTitle>
+<h1>@Title</h1>
+@if (Error != null) { <p class="notice" role="alert">@Error</p> }
+<section class="panel module">
+@if (Page == "tools")
+{
+    <h2>Registered MCP capabilities</h2>
+    @foreach (var tool in tools)
+    {
+        <details class="edge"><summary><code>@tool.Name</code></summary><p>@tool.Description</p><pre class="answer">@System.Text.Json.JsonSerializer.Serialize(tool.Schema, Pretty)</pre></details>
+    }
+}
+else if (Page == "changes")
+{
+    <h2>Catalog revisions</h2>
+    @foreach (var revision in revisions)
+    {
+        <details class="edge"><summary>Version @revision.Version · @revision.Changes.Length business changes</summary>
+            <small>@revision.Created.ToString("u")</small>
+            @foreach (var change in revision.Changes) { <p><code>@change.Entity</code> · @change.Kind · @change.Member</p> }
+        </details>
+    }
+}
+else if (settings != null)
+{
+    <h2>Provider configuration</h2><p>Active provider <strong>@settings.Provider</strong></p>
+    <div class="facts"><div>Default steps<strong>@settings.DefaultBudget.Steps</strong></div><div>Token budget<strong>@settings.DefaultBudget.Tokens</strong></div><div>Deadline<strong>@settings.DefaultBudget.Seconds s</strong></div></div>
+    <p>Set <code>AGENT_PROVIDER</code> and <code>BEDROCK_MODEL_ID</code> in the local deployment configuration to select a Bedrock model.</p>
+}
+</section>
+
+@code {
+    private static readonly System.Text.Json.JsonSerializerOptions Pretty = new() { WriteIndented = true };
+    private string Page => new Uri(Nav.Uri).AbsolutePath.Trim('/');
+    private string Title => Page switch { "tools" => "MCP tools", "changes" => "Schema changes", _ => "Settings" };
+    private ToolSpec[] tools = [];
+    private CatalogRevision[] revisions = [];
+    private AgentSettings? settings;
+    protected override Task OnParametersSetAsync() => Load(async ct =>
+    {
+        switch (Page)
+        {
+            case "tools": tools = await Client.ReadAsync<ToolSpec[]>("tools", ct); break;
+            case "changes": revisions = await Client.ReadAsync<CatalogRevision[]>("catalog/history", ct); break;
+            default: settings = await Client.ReadAsync<AgentSettings>("settings", ct); break;
+        }
+    });
+}

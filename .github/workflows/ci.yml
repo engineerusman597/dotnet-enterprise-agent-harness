@@ -54,6 +54,9 @@ jobs:
       - name: Verify bounded agent executions
         shell: pwsh
         run: ./scripts/Test-AgentRun.ps1
+      - name: Verify Blazor workspace
+        shell: pwsh
+        run: ./scripts/Test-Workspace.ps1
       - name: Verify dependency failure and recovery
         run: |
           docker compose stop sql

@@ -33,9 +33,10 @@ public sealed class BedrockModel(IChatClient client) : IAgentModel
     }
 }
 
-internal sealed class McpToolSession(McpClient client, ToolSpec[] specs) : IToolSession
+internal sealed class McpToolSession(McpClient client, ToolSpec[] specs, ToolSpec[] registered) : IToolSession
 {
     public IReadOnlyList<ToolSpec> Tools => specs;
+    public IReadOnlyList<ToolSpec> Registered => registered;
     public static async Task<McpToolSession> OpenAsync(string assembly, Dictionary<string, string?> environment, CancellationToken token)
     {
         var transport = new StdioClientTransport(new()
@@ -52,7 +53,7 @@ internal sealed class McpToolSession(McpClient client, ToolSpec[] specs) : ITool
             var specs = tools.Where(t => t.Name is "get_business_metrics" or "find_relationships" or "search_business_context"
                 or "execute_readonly_query" or "get_entity_metadata" or "get_schema_changes" or "discover_schema" or "validate_sql")
                 .Select(t => new ToolSpec(t.Name, t.Description ?? t.Name, t.ProtocolTool.InputSchema)).ToArray();
-            return new(client, specs);
+            return new(client, specs, tools.Select(t => new ToolSpec(t.Name, t.Description ?? t.Name, t.ProtocolTool.InputSchema)).ToArray());
         }
         catch { await client.DisposeAsync(); throw; }
     }

@@ -24,6 +24,19 @@ public sealed class CatalogRepository(string sourceConnection, string metadataCo
         return await ReadAsync(db, null, version, token);
     }
 
+    public async Task<CatalogRevision[]> HistoryAsync(CancellationToken token)
+    {
+        await using var db = new SqlConnection(metadataConnection);
+        await db.OpenAsync(token);
+        await using var cmd = db.CreateCommand();
+        cmd.CommandText = "SELECT TOP (100) Version, CONVERT(datetimeoffset,JSON_VALUE(Document,'$.Created')), JSON_QUERY(Document,'$.Changes') FROM dbo.CatalogVersions ORDER BY Version DESC";
+        await using var rows = await cmd.ExecuteReaderAsync(token);
+        var revisions = new List<CatalogRevision>();
+        while (await rows.ReadAsync(token))
+            revisions.Add(new(rows.GetInt32(0), rows.GetDateTimeOffset(1), JsonSerializer.Deserialize<CatalogChange[]>(rows.GetString(2))!));
+        return revisions.ToArray();
+    }
+
     public Task<CatalogVersion> SyncAsync(CancellationToken token) => PublishAsync(async current =>
     {
         await using var source = new SqlConnection(sourceConnection);

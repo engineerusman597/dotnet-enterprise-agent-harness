@@ -5,11 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <base href="/" />
     <link rel="stylesheet" href="/app.css" />
+    <link rel="stylesheet" href="/workspace.css" />
     <HeadOutlet />
 </head>
 <body>
     <Router AppAssembly="typeof(App).Assembly">
         <Found Context="route"><RouteView RouteData="route" DefaultLayout="typeof(Shell)" /></Found>
     </Router>
+    <script src="_framework/blazor.web.js"></script>
 </body>
 </html>

@@ -16,7 +16,13 @@ builder.Services.AddHttpClient<ApiStatusClient>(client =>
     client.Timeout = TimeSpan.FromSeconds(6);
 });
 builder.Services.AddHttpContextAccessor();
-builder.Services.AddRazorComponents();
+builder.Services.AddHttpClient<WorkspaceClient>(client =>
+{
+    client.BaseAddress = apiUri;
+    client.Timeout = TimeSpan.FromSeconds(70);
+    client.DefaultRequestHeaders.Authorization = new("Bearer", builder.Configuration["Api:Token"]);
+});
+builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddProblemDetails();
 
 var app = builder.Build();
@@ -24,5 +30,5 @@ app.UseExceptionHandler();
 app.UseStaticFiles();
 app.UseAntiforgery();
 app.MapGet("/health/live", () => Results.Text("Healthy"));
-app.MapRazorComponents<App>();
+app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 app.Run();

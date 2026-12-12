@@ -1,0 +1,34 @@
+@page "/traces"
+@inherits WorkspacePage
+<PageTitle>Execution Traces · Agent Harness</PageTitle>
+<h1>Execution traces</h1>
+@if (Error != null) { <p class="notice" role="alert">@Error</p> }
+<div class="workgrid catalog-grid"><section class="panel session-list"><h2>Recent runs</h2>
+    @foreach (var run in history)
+    { <a href="@($"/traces?run={run.Id}")" class="@(run == selected ? "picked" : "")">@run.Prompt <small>@run.At.ToString("HH:mm:ss") UTC · @run.Result.Status</small></a> }
+    @if (history.Length == 0) { <p>Run a question in the <a href="/playground">playground</a> to see its trace.</p> }
+</section>
+@if (selected != null)
+{
+    <section class="panel"><h2>@selected.Prompt</h2>
+        <div class="facts"><div>Status<strong>@selected.Result.Status</strong></div><div>Duration<strong>@selected.Result.ElapsedMs ms</strong></div><div>Tokens<strong>@selected.Result.Tokens</strong></div></div>
+        <p class="meta">@selected.Result.Provider · @selected.Id</p>
+        @foreach (var step in selected.Result.Events)
+        {
+            <div class="edge"><strong>@step.Action · @(step.Tool ?? selected.Result.Provider)</strong>
+                <small>@step.Outcome · +@step.ElapsedMs ms @if (step.DurationMs.HasValue) { <span> · @step.DurationMs ms in tool</span> }</small>
+                @if (!string.IsNullOrEmpty(step.Detail)) { <p>@step.Detail</p> }</div>
+        }
+    </section>
+}</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "run")] public Guid? Id { get; set; }
+    private RunEntry[] history = [];
+    private RunEntry? selected;
+    protected override Task OnParametersSetAsync() => Load(async ct =>
+    {
+        history = await Client.ReadAsync<RunEntry[]>("runs", ct);
+        selected = Id.HasValue ? history.FirstOrDefault(r => r.Id == Id) : history.FirstOrDefault();
+    });
+}

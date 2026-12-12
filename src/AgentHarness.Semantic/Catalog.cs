@@ -13,6 +13,7 @@ public sealed record BusinessDefinition(string Description, string[] Synonyms, s
     string Status, string Provenance);
 public sealed record CatalogEntity(SourceEntity Schema, BusinessDefinition Definition);
 public sealed record CatalogChange(string Entity, string Kind, string Member);
+public sealed record CatalogRevision(int Version, DateTimeOffset Created, CatalogChange[] Changes);
 public sealed record CatalogVersion(int Version, DateTimeOffset Created, CatalogEntity[] Entities, CatalogChange[] Changes);
 
 public static partial class CatalogBuilder
