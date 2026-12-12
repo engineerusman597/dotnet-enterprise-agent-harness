@@ -12,6 +12,9 @@ public sealed partial class DeterministicModel : IAgentModel
         int maxOutputTokens, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
+        const string questionMarker = "\nCurrent question: ";
+        int marker = prompt.LastIndexOf(questionMarker, StringComparison.Ordinal);
+        if (marker >= 0) prompt = prompt[(marker + questionMarker.Length)..];
         string text = prompt.ToLowerInvariant();
         ModelMove Answer(string answer) => new(answer, null, 0);
         ModelMove Call(string tool, Dictionary<string, object?> args) => new(null, new($"step-{context.Count + 1}", tool, args), 0);

@@ -4,7 +4,7 @@ Open the [local dashboard](http://127.0.0.1:5181/) and choose **Agent Playground
 
 The local web host acts as the Northline demo operator. Its server-side HTTP client holds one tenant credential. Tenant selection and credentials are never accepted from browser inputs. The API independently authenticates each call. Session history is bounded and in memory.
 
-- **Semantic Catalog** filters real tables and views, shows column types and nullability, and navigates incoming and outgoing composite relationships.
+- **Semantic Catalog** filters real tables and views, shows column types, nullability, SQL masking and incoming and outgoing composite relationships.
 - **MCP Tools** queries the registered stdio host and shows each input schema and description.
 - **Execution Traces** shows the selected run, policy decisions, tool outcomes, elapsed time, reported tokens and tool duration.
 - **Schema Changes** lists up to 100 persisted revisions with added, changed, removed and reviewed objects.

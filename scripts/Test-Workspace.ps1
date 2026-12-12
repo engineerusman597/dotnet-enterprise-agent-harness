@@ -17,4 +17,9 @@ foreach ($path in $pages.Keys) {
         if ($page.Content.Contains($secret)) { throw 'Server credential rendered in HTML.' }
     }
 }
-Write-Host 'Verified six workspace pages and server-only credential handling.'
+$base = "http://127.0.0.1:$($settings.WEB_PORT)"
+$allowed = Invoke-WebRequest -NoProxy "$base/health/live" -Headers @{ Origin = $base }
+if ($allowed.Headers['X-Content-Type-Options'] -notcontains 'nosniff') { throw 'Expected response hardening.' }
+$foreign = Invoke-WebRequest -NoProxy "$base/health/live" -Headers @{ Origin = 'https://unrelated.invalid' } -SkipHttpErrorCheck
+if ($foreign.StatusCode -ne 403) { throw 'Expected foreign browser origin to be denied.' }
+Write-Host 'Verified six workspace pages, browser origin checks and server-only credentials.'

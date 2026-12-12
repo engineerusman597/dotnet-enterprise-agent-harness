@@ -20,9 +20,9 @@
             <div class="stack"><section class="panel"><div class="titlebar"><h2>@entity.Schema.Label</h2><span class="pill">@entity.Definition.Status</span></div>
                 <p>@entity.Definition.Description</p><p class="meta">@entity.Schema.Name · @entity.Definition.Provenance</p>
                 @if (entity.Definition.Metric != null) { <p>@entity.Definition.Metric</p> }
-                <table><thead><tr><th>Column</th><th>SQL type</th><th>Nullable</th></tr></thead><tbody>
+                <table><thead><tr><th>Column</th><th>SQL type</th><th>Nullable</th><th>SQL mask</th></tr></thead><tbody>
                 @foreach (var col in entity.Schema.Columns)
-                { <tr><th>@col.Name</th><td><code>@col.Type</code></td><td>@(col.Nullable ? "Yes" : "No")</td></tr> }
+                { <tr><th>@col.Name</th><td><code>@col.Type</code></td><td>@(col.Nullable ? "Yes" : "No")</td><td>@(col.Masked ? "Masked" : "—")</td></tr> }
                 </tbody></table></section>
                 <section class="panel"><h2>Relationships</h2>
                 @foreach (var edge in Edges)

@@ -6,7 +6,7 @@ SELECT QUOTENAME(s.name) + '.' + QUOTENAME(o.name) AS Name, o.name AS Label,
        JSON_QUERY((SELECT c.name AS Name, c.column_id AS Position,
            QUOTENAME(SCHEMA_NAME(t.schema_id)) + '.' + QUOTENAME(t.name) AS Type,
            c.max_length AS Length, c.precision AS Precision, c.scale AS Scale, c.is_nullable AS Nullable,
-           c.is_computed AS Computed, c.is_identity AS [Identity], c.collation_name AS Collation,
+           c.is_computed AS Computed, c.is_identity AS [Identity], c.collation_name AS Collation, c.is_masked AS Masked,
            CONVERT(varchar(64), HASHBYTES('SHA2_256', COALESCE(cc.definition, dc.definition)), 2) AS ExpressionHash
            FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
            LEFT JOIN sys.computed_columns cc ON cc.object_id=c.object_id AND cc.column_id=c.column_id

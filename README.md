@@ -2,81 +2,74 @@
 
 **Intelligent Agents. Secure Execution. Enterprise Data.**
 
-Enterprise databases encode meaning in keys, constraints, views and business definitions. An agent that only sees table names has too little context to interpret revenue, follow tenant boundaries or explain a result. This independent C# portfolio project builds toward a provider-independent runtime that can discover those structures, retrieve approved definitions and authorize each tool call.
+Ask how a business metric was calculated, retrieve its definition, and inspect the calls that produced the answer. This C# portfolio project connects a provider-independent agent runtime to a synthetic, two-tenant commerce database. It combines live reporting through MCP, versioned SQL schema discovery, and cited document retrieval. The runtime checks each proposed tool against the caller's permissions and execution budget.
 
-**Current milestone — M6, interactive playground.** Explore live catalog records, run tenant-scoped questions, and inspect each tool and policy event in the Blazor workspace. [Playground guide](docs/Playground.md)
+## Run the playground
 
- Qdrant serves cited, tenant-filtered passages from business documents and the versioned schema catalog. [Retrieval and indexing](docs/Retrieval.md)
-
- The authenticated API runs a bounded tool loop with the deterministic provider or a configurable AWS Bedrock adapter. [Runtime and verification](docs/AgentHarness.md)
-
- A local stdio client can invoke eight typed catalog and reporting tools under a restricted SQL identity. [MCP setup and contracts](docs/McpTools.md)
-
- The catalog worker discovers real SQL Server metadata and publishes immutable versions in a separate database. Review business definitions, inspect ordered relationships, and compare recorded schema changes. [Catalog demonstration](docs/SemanticLayer.md)
-
-## Run the demo
-
-From the repository root, use Docker Compose with Linux x86-64 containers and PowerShell 7.2 or later. The first command generates the local `.env` once.
+Use PowerShell 7.2+ and Docker Compose with Linux x86-64 containers. Run these commands from the repository root.
 
 ```powershell
 ./scripts/New-LocalEnvironment.ps1
-docker compose config --quiet
-docker compose up -d --build --wait
+docker compose up -d --build --wait --wait-timeout 240
+docker compose exec -T catalog dotnet AgentHarness.Catalog.dll sync
+docker compose exec -T catalog dotnet AgentHarness.Catalog.dll index
 ```
 
-Open the [dashboard](http://127.0.0.1:5181/) and use **Refresh status** to query the API again. The two rows represent independent HTTP checks. Readiness also requires a successful database query. Inspect the [public system information](http://127.0.0.1:5180/api/v1/system/info) or the [development OpenAPI document](http://127.0.0.1:5180/openapi/v1.json). Run `docker compose down` to stop the stack and retain the sample volume.
+1. Open the [agent playground](http://127.0.0.1:5181/playground) and select **What was the refund rate in 2026-11?** The Northline fixture has 130.00 captured and 20.00 refunded, giving **15.38%**.
+2. Open **View execution trace** to inspect the metric lookup, report execution, policy decisions, tool durations and model usage.
+3. Ask **What is the returns policy?** to retrieve a passage with its source and chunk. Open **Semantic Catalog** and select **Orders** to inspect the tenant-aware customer relationship.
 
-## Running architecture
+The default provider is explicitly labeled **Deterministic mock**. SQL Server executes the reports and Qdrant serves the passages. A configurable AWS Bedrock Converse adapter has automated SDK contract coverage. Live AWS inference requires an authorized account and model. [Provider configuration](docs/AgentHarness.md)
+
+## How a request runs
 
 ```mermaid
 flowchart LR
-    B[Browser] --> W[Blazor Web]
-    W -->|HTTP health probes| A[ASP.NET Core API]
-    A -->|Read schema version| S[(HarnessCommerce)]
-    I[One-shot SQL initializer] -->|Schema, seed and probe grant| S
-    C[Local MCP client] -->|stdio| M[MCP host_info]
+    W[Blazor workspace] --> A[Authenticated ASP.NET Core API]
+    A --> R[Bounded agent runtime]
+    R <--> P[Mock or Bedrock]
+    R -->|Approved tool call| M[MCP stdio host]
+    M -->|Tenant SQL login| S[(Commerce reports)]
+    M --> V[(Catalog versions)]
+    R -->|Tenant filter| Q[(Qdrant)]
+    C[Catalog and indexing worker] -->|Discover schema| S
+    C --> V
+    C --> Q
+    D[Curated Markdown] --> C
 ```
 
-| Component | M1 implementation |
-| --- | --- |
-| Runtime and hosts | .NET 10 LTS, ASP.NET Core minimal API, Blazor static server rendering, built-in JSON logging and Problem Details |
-| Database | SQL Server 2022 Developer, Microsoft.Data.SqlClient, versioned T-SQL provisioning |
-| MCP | Official C# SDK, stdio transport, local host identification |
-| Delivery and validation | Docker Compose, xUnit.net v3, Microsoft.Testing.Platform, Testcontainers for SQL Server, GitHub Actions |
-
-The database models 18 commerce entities across two fictional tenants. Composite foreign keys carry the tenant ID through the sales, payments and fulfillment graphs. Three views expose monthly category sales, cash movements and low stock. November 2026 is the fixed demonstration month. [Database model and expected metrics](docs/Database.md)
-
-## Repository map
-
-```text
-src/          Domain, Application, Infrastructure, Runtime, Semantic, McpServer, Api, Web
-tests/        UnitTests, IntegrationTests and the future EvaluationTests project
-database/     Authoritative schema, seed, initializer and validation scripts
-scripts/      Local environment generation, HTTP health check and MCP protocol smoke test
-docs/         Architecture, setup, security boundaries, decisions and milestone reports
-.github/      Build, test and Compose verification workflow
-```
+The source contains 18 business tables, overlapping identifiers between two tenants, and three reporting views. SQL Server filters tenant rows and limits the columns exposed to reporting principals. The catalog worker discovers keys, columns and changes through SQL metadata. Operators can review inferred definitions while retaining previous versions. [Database and fixture results](docs/Database.md) · [Architecture](docs/Architecture.md) · [Security boundaries](docs/Security.md)
 
 ## Build and test
 
-Install the .NET 10 SDK in the 10.0.4xx feature band, patch 403 or newer. The full suite starts its own disposable SQL container. The unit project runs independently of Docker.
+Use the .NET 10 SDK selected by `global.json`. Unit and evaluation tests run independently of Docker. Integration tests start disposable SQL Server and Qdrant containers.
 
 ```powershell
 dotnet restore AgentHarness.slnx
 dotnet build AgentHarness.slnx -c Release --no-restore
-dotnet test --project tests/AgentHarness.UnitTests/AgentHarness.UnitTests.csproj -c Release --no-build
+dotnet format AgentHarness.slnx whitespace --verify-no-changes --no-restore
 dotnet test --solution AgentHarness.slnx -c Release --no-build
-./scripts/Test-McpHost.ps1
+./scripts/Test-McpHost.ps1 -Commerce
+./scripts/Test-AgentRun.ps1
+./scripts/Test-Knowledge.ps1
+./scripts/Test-Workspace.ps1
 ```
 
-## Roadmap and limits
+The PowerShell smoke checks above use the running stack and its generated, Git-ignored configuration. Stop the stack with `docker compose down` to retain the database and vector volumes. [Setup and configuration](docs/GettingStarted.md)
 
-M2 delivers versioned semantic discovery. M3 delivers typed MCP tools. M4 delivers the execution runtime and Bedrock adapter. M5 adds retrieval, M6 the interactive playground, and M7 security and release validation. M1 exposes public health and version information on loopback ports. Tenant-aware relationships protect link integrity. User authentication, database row-level isolation, arbitrary-query execution, model inference and tool policy enforcement belong to later milestones.
+## Repository guide
 
-- [Getting started and configuration](docs/GettingStarted.md)
-- [Architecture and dependency boundaries](docs/Architecture.md)
-- [Roadmap and milestone gates](docs/Roadmap.md)
-- [Security and trust boundaries](docs/Security.md)
-- [M1 verification report](docs/M1-Report.md)
+| Path | Contents |
+| --- | --- |
+| `src/` | API, Blazor web host, MCP host, catalog worker, runtime, semantic model and infrastructure adapters |
+| `database/` | Authoritative SQL schema, synthetic seed, reporting grants, tenant policies and validation |
+| `samples/business-knowledge/` | Shared and tenant-specific Markdown for retrieval |
+| `tests/` | Unit, integration and agent evaluation projects |
+| `scripts/` | Local environment generation, protocol and HTTP smoke checks, latency benchmark |
+| `.github/workflows/` | GitHub Actions build, formatting, test, deployment and recovery checks |
 
-Released under the [MIT license](LICENSE).
+## Milestones and operating limits
+
+The repository implements milestones M1 through M7. The demo runs on loopback, gives the local browser one operator identity and retains recent session history in API memory. The bundled lexical embedding provider supports repeatable offline retrieval. Enterprise single sign-on, durable run auditing and production deployment require additional engineering. [Milestones](docs/Roadmap.md) · [Release verification and benchmark](docs/Release.md)
+
+[Semantic catalog](docs/SemanticLayer.md) · [MCP tools](docs/McpTools.md) · [Retrieval](docs/Retrieval.md) · [Playground](docs/Playground.md) · [MIT license](LICENSE)

@@ -41,7 +41,7 @@ try {
     if ($catalog.tools.Count -ne $expected -or 'host_info' -notin $catalog.tools.name) { throw 'Unexpected tool catalog.' }
     Send-Frame @{ jsonrpc='2.0'; id=3; method='tools/call'; params=@{ name='host_info'; arguments=@{} } }
     $reply = Read-Reply 3
-    if ($reply.isError -or $reply.content[0].text -ne 'Enterprise AI Agent Harness / M3') { throw 'Unexpected tool output.' }
+    if ($reply.isError -or $reply.content[0].text -ne 'Enterprise AI Agent Harness / M7') { throw 'Unexpected tool output.' }
     if ($Commerce) {
         Send-Frame @{ jsonrpc='2.0'; id=4; method='tools/call'; params=@{ name='execute_readonly_query'; arguments=@{
             sql='SELECT * FROM report.MonthlyCashflow'; month='2026-11'; limit=1

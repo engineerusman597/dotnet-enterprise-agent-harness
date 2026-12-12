@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using AgentHarness.Application;
 using AgentHarness.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -21,5 +22,5 @@ internal sealed class HostTools
 {
     [McpServerTool(Name = "host_info", ReadOnly = true)]
     [Description("Identify this local MCP host and the installed milestone.")]
-    public static string GetHostInfo() => "Enterprise AI Agent Harness / M3";
+    public static string GetHostInfo() => $"{SystemInfo.Current.Name} / {SystemInfo.Current.Milestone}";
 }

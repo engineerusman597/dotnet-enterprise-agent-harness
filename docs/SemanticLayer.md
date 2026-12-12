@@ -32,6 +32,6 @@ The integration suite creates a disposable SQL Server, captures a baseline, revi
 dotnet test --project tests/AgentHarness.IntegrationTests/AgentHarness.IntegrationTests.csproj -c Release
 ```
 
-Rename events appear as removal and addition. Each store currently tracks one source. Keep the source and metadata configuration paired. A source outage retains the last published version. Review requires an operator with local access. Schema navigation and business definitions can later be consumed through MCP.
+Rename events appear as removal and addition. Each store currently tracks one source. Keep the source and metadata configuration paired. A source outage retains the last published version. Review requires an operator with local access. The MCP server and Blazor workspace read the same persisted snapshots. Snapshots produced by M7 also record SQL column masking.
 
 [SQL Server catalog visibility](https://learn.microsoft.com/en-us/sql/relational-databases/security/metadata-visibility-configuration) · [Foreign key column ordering](https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-foreign-key-columns-transact-sql)

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace AgentHarness.Semantic;
 
 public sealed record SourceColumn(string Name, int Position, string Type, short Length, byte Precision,
-    byte Scale, bool Nullable, bool Computed, bool Identity, string? ExpressionHash, string? Collation);
+    byte Scale, bool Nullable, bool Computed, bool Identity, string? ExpressionHash, string? Collation, bool Masked = false);
 public sealed record KeyPart(string Column, string? TargetColumn);
 public sealed record SourceKey(string Name, string Kind, string? Target, KeyPart[] Parts, string? Rules);
 public sealed record SourceEntity(string Name, string Label, string Kind, SourceColumn[] Columns,

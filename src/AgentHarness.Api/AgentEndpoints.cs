@@ -81,12 +81,17 @@ internal static class AgentEndpoints
         });
         group.MapGet("/catalog/history", async (HttpContext ctx, CancellationToken ct) =>
             (await ReadStore(ctx).HistoryAsync(ct)).Select(v => v with { Changes = v.Changes.Where(c => Visible(c.Entity)).ToArray() }));
-        group.MapGet("/tools", async (IConfiguration config, HttpContext ctx, CancellationToken ct) =>
+        group.MapGet("/tools", async (IConfiguration config, HttpContext ctx, SemaphoreSlim capacity, CancellationToken ct) =>
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
             deadline.CancelAfter(TimeSpan.FromSeconds(8));
-            await using var tools = await OpenTools(config, Tenant(ctx), deadline.Token);
-            return tools.Registered;
+            if (!await capacity.WaitAsync(0, ct)) return Results.StatusCode(429);
+            try
+            {
+                await using var tools = await OpenTools(config, Tenant(ctx), deadline.Token);
+                return Results.Ok(tools.Registered);
+            }
+            finally { capacity.Release(); }
         });
         group.MapPost("/runs", Execute);
     }

@@ -27,6 +27,22 @@ builder.Services.AddProblemDetails();
 
 var app = builder.Build();
 app.UseExceptionHandler();
+app.Use(async (context, next) =>
+{
+    // This local operator workspace acts with a server-held tenant credential.
+    // Browser connections that supply an Origin must belong to the workspace.
+    var origin = context.Request.Headers.Origin;
+    if (origin.Count > 0 && (!Uri.TryCreate(origin.ToString(), UriKind.Absolute, out var uri)
+        || !string.Equals(uri.Scheme, context.Request.Scheme, StringComparison.OrdinalIgnoreCase)
+        || !HostString.FromUriComponent(uri).Equals(context.Request.Host)))
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return;
+    }
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    context.Response.Headers.ContentSecurityPolicy = "frame-ancestors 'none'; base-uri 'self'";
+    await next();
+});
 app.UseStaticFiles();
 app.UseAntiforgery();
 app.MapGet("/health/live", () => Results.Text("Healthy"));

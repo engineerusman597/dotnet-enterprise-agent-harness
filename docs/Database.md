@@ -42,7 +42,7 @@ erDiagram
 | `dbo.MonthlyCashflow` | Tenant, posting month | Captures use capture dates and refunds use refund dates. Refund percentage is refunded value divided by captured value × 100, rounded to two decimals. A zero denominator yields NULL. |
 | `dbo.LowStock` | Tenant, warehouse, SKU | Current stock is at or below the reorder point. |
 
-Date-leading access paths within each tenant support monthly order, capture and refund analysis. The variant index supports line sales for a SKU. User/customer emails and free-text return reasons are candidate restricted fields for semantic classification. All fixture names and addresses are synthetic.
+Date-leading access paths within each tenant support monthly order, capture and refund analysis. The variant index supports line sales for a SKU. Reporting views omit user and customer emails and free-text return reasons. The fixture also masks customer email and filters reads on all 18 tenant tables. All fixture names and addresses are synthetic.
 
 ## Reference results
 

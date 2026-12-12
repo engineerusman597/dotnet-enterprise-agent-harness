@@ -1,4 +1,4 @@
-name: Foundation CI
+name: Harness CI
 
 on:
   push:
@@ -23,7 +23,9 @@ jobs:
       - run: dotnet format AgentHarness.slnx whitespace --verify-no-changes --no-restore
       - name: API and architecture tests
         run: dotnet test --project tests/AgentHarness.UnitTests/AgentHarness.UnitTests.csproj -c Release --no-build
-      - name: SQL Server integration tests
+      - name: Agent evaluations
+        run: dotnet test --project tests/AgentHarness.EvaluationTests/AgentHarness.EvaluationTests.csproj -c Release --no-build
+      - name: SQL Server and Qdrant integration tests
         run: dotnet test --project tests/AgentHarness.IntegrationTests/AgentHarness.IntegrationTests.csproj -c Release --no-build
       - name: MCP stdio protocol smoke test
         shell: pwsh

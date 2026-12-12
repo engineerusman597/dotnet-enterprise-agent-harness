@@ -20,6 +20,8 @@ public sealed class SemanticTests(CommerceFixture fixture)
         connection.InitialCatalog = "HarnessMetadata";
         var catalog = new CatalogRepository(source, connection.ConnectionString);
         var first = await catalog.SyncAsync(token);
+        var customers = Assert.Single(first.Entities, x => x.Schema.Name == "[dbo].[Customers]");
+        Assert.True(Assert.Single(customers.Schema.Columns, c => c.Name == "Email").Masked);
         var orders = Assert.Single(first.Entities, x => x.Schema.Name == "[dbo].[Orders]");
         var relationship = Assert.Single(orders.Schema.Keys, k => k.Name == "FK_Orders_Customers");
         Assert.Equal("[dbo].[Customers]", relationship.Target);
