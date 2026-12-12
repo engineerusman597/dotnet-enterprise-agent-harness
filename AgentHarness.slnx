@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/AgentHarness.Catalog/AgentHarness.Catalog.csproj" />
     <Project Path="src/AgentHarness.Domain/AgentHarness.Domain.csproj" />
     <Project Path="src/AgentHarness.Application/AgentHarness.Application.csproj" />
     <Project Path="src/AgentHarness.Infrastructure/AgentHarness.Infrastructure.csproj" />

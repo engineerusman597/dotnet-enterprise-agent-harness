@@ -6,6 +6,9 @@ COPY src/ src/
 FROM build AS publish-api
 RUN dotnet publish src/AgentHarness.Api -c Release -o /publish
 
+FROM build AS publish-catalog
+RUN dotnet publish src/AgentHarness.Catalog -c Release -o /publish
+
 FROM build AS publish-web
 RUN dotnet publish src/AgentHarness.Web -c Release -o /publish
 
@@ -14,6 +17,10 @@ WORKDIR /app
 COPY scripts/http-health.sh .
 USER $APP_UID
 EXPOSE 8080
+
+FROM runtime AS catalog
+COPY --from=publish-catalog /publish .
+ENTRYPOINT ["dotnet", "AgentHarness.Catalog.dll"]
 
 FROM runtime AS api
 COPY --from=publish-api /publish .

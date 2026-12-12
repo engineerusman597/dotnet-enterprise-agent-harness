@@ -9,5 +9,10 @@ fi
 sqlcmd=(/opt/mssql-tools18/bin/sqlcmd -b -C -S "${SQL_HOST:-sql}")
 "${sqlcmd[@]}" -U sa -i scripts/provision.sql
 "${sqlcmd[@]}" -U sa -i scripts/probe.sql
+if [[ ! ${HARNESS_CATALOG_PASSWORD:-} =~ ^[a-zA-Z0-9_!-]{20,96}$ ]]; then
+    echo "Generate a catalog password with New-LocalEnvironment.ps1." >&2
+    exit 1
+fi
+"${sqlcmd[@]}" -U sa -i scripts/catalog.sql
 SQLCMDPASSWORD="$HARNESS_PROBE_PASSWORD" "${sqlcmd[@]}" -U harness_probe -d HarnessCommerce \
     -Q "SET NOCOUNT ON; IF NOT EXISTS (SELECT 1 FROM dbo.SampleVersion WHERE Version = 1) THROW 51110, 'Source unavailable.', 1;"

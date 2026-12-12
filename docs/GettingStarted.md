@@ -13,7 +13,7 @@ docker compose up -d --build --wait
 docker compose ps -a
 ```
 
-Run the generator once per checkout. It creates two independent random credentials in Git-ignored `.env` and refuses to replace an existing file. Keep that file while reusing a volume. Use `.env.example` to see the variables. For manual setup use distinct long random passwords, using the generator's letters, digits and hyphen format. The SQL image reads its administrator password on first initialization. Changing the environment file alone does not rotate an existing database login.
+Run the generator after checkout and when upgrading. It appends missing configuration keys to Git-ignored `.env` and preserves existing values. Keep that file while reusing a volume. Use `.env.example` to see the variables. For manual setup use distinct long random passwords, using the generator's letters, digits and hyphen format. The SQL image reads its administrator password on first initialization. Changing the environment file alone does not rotate an existing database login.
 
 | Setting | Purpose | Default location |
 | --- | --- | --- |

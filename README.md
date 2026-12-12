@@ -4,7 +4,7 @@
 
 Enterprise databases encode meaning in keys, constraints, views and business definitions. An agent that only sees table names has too little context to interpret revenue, follow tenant boundaries or explain a result. This independent C# portfolio project builds toward a provider-independent runtime that can discover those structures, retrieve approved definitions and authorize each tool call.
 
-**Current milestone — M1, solution foundation.** Run the dashboard, inspect live health checks, explore a synthetic SQL Server database and call a harmless MCP tool. Semantic discovery, agent execution and AWS Bedrock are on the roadmap.
+**Current milestone — M2, automated semantic catalog.** The catalog worker discovers real SQL Server metadata and publishes immutable versions in a separate database. Review business definitions, inspect ordered relationships, and compare recorded schema changes. [Catalog demonstration](docs/SemanticLayer.md)
 
 ## Run the demo
 
@@ -63,7 +63,7 @@ dotnet test --solution AgentHarness.slnx -c Release --no-build
 
 ## Roadmap and limits
 
-M2 introduces versioned semantic discovery. M3 adds typed MCP tools. M4 implements the execution runtime and Bedrock adapter. M5 adds retrieval, M6 the interactive playground, and M7 security and release validation. M1 exposes public health and version information on loopback ports. Tenant-aware relationships protect link integrity. User authentication, database row-level isolation, arbitrary-query execution, model inference and tool policy enforcement belong to later milestones.
+M2 delivers versioned semantic discovery. M3 adds typed MCP tools. M4 implements the execution runtime and Bedrock adapter. M5 adds retrieval, M6 the interactive playground, and M7 security and release validation. M1 exposes public health and version information on loopback ports. Tenant-aware relationships protect link integrity. User authentication, database row-level isolation, arbitrary-query execution, model inference and tool policy enforcement belong to later milestones.
 
 - [Getting started and configuration](docs/GettingStarted.md)
 - [Architecture and dependency boundaries](docs/Architecture.md)

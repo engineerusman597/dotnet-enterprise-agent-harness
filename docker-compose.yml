@@ -30,10 +30,22 @@ services:
         condition: service_healthy
     environment:
       SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD:?Generate .env first}
+      HARNESS_CATALOG_PASSWORD: ${HARNESS_CATALOG_PASSWORD:?Run the environment generator}
       HARNESS_PROBE_PASSWORD: ${HARNESS_PROBE_PASSWORD:?Generate .env first}
     volumes:
       - ./database:/database:ro
     entrypoint: ["bash", "/database/scripts/init.sh"]
+
+  catalog:
+    build:
+      context: .
+      target: catalog
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      Catalog__Source: "Server=sql;Database=HarnessCommerce;User ID=harness_catalog;Password=${HARNESS_CATALOG_PASSWORD:?Run the environment generator};Encrypt=true;TrustServerCertificate=true;Connect Timeout=4"
+      Catalog__Store: "Server=sql;Database=HarnessMetadata;User ID=harness_catalog;Password=${HARNESS_CATALOG_PASSWORD:?Run the environment generator};Encrypt=true;TrustServerCertificate=true;Connect Timeout=4"
 
   api:
     build:

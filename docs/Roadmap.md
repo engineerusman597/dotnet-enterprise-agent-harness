@@ -10,6 +10,6 @@
 | M6 · Playground | Interactive sessions, catalog, tools, traces and consumption | UI shows actual execution events and policy outcomes |
 | M7 · Security and release | Database-enforced tenant isolation, query restrictions, evaluations, release documentation | Security, performance and repeatability checks pass on a release candidate |
 
-M2 starts after M1 review and approval. Its first dependencies are a reproducible source fixture, a metadata-only source identity, a separately owned metadata store and a canonical snapshot format. The fixture and documented metrics establish expected inputs. The identity, store and snapshot format are M2 deliverables.
+M2 publishes metadata snapshots from a restricted discovery login into a separate SQL Server database. Review the catalog with the commands in [Semantic layer](SemanticLayer.md).
 
 Distributed execution, additional databases and providers, durable memory, human approvals and enterprise identity are future work.

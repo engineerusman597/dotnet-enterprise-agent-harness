@@ -33,6 +33,10 @@ jobs:
         run: ./scripts/New-LocalEnvironment.ps1
       - run: docker compose config --quiet
       - run: docker compose up -d --build --wait --wait-timeout 240
+      - name: Verify persisted catalog
+        run: |
+          docker compose exec -T catalog dotnet AgentHarness.Catalog.dll sync
+          docker compose exec -T catalog dotnet AgentHarness.Catalog.dll show | jq -e '.Version >= 1 and (.Entities | any(.Schema.Label == "Products"))'
       - name: Check dashboard and public API
         run: |
           curl --fail --silent --show-error http://127.0.0.1:5180/health/ready

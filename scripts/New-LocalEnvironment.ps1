@@ -1,21 +1,28 @@
 #requires -Version 7.2
 $ErrorActionPreference = 'Stop'
 $destination = Join-Path $PSScriptRoot '../.env'
-function New-DevelopmentPassword {
-    $bytes = [byte[]]::new(32)
-    [Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
-    return 'Local9-' + [Convert]::ToHexString($bytes)
-}
-
-# CreateNew keeps existing credentials intact, including during concurrent setup.
-$settings = (Get-Content -Raw (Join-Path $PSScriptRoot '../.env.example')).
-    Replace("MSSQL_SA_PASSWORD=", "MSSQL_SA_PASSWORD=$(New-DevelopmentPassword)").
-    Replace("HARNESS_PROBE_PASSWORD=", "HARNESS_PROBE_PASSWORD=$(New-DevelopmentPassword)")
-$stream = [IO.File]::Open($destination, [IO.FileMode]::CreateNew)
+$stream = [IO.File]::Open($destination, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
 try {
-    $data = [Text.Encoding]::UTF8.GetBytes($settings)
-    $stream.Write($data, 0, $data.Length)
+    $reader = [IO.StreamReader]::new($stream, [Text.Encoding]::UTF8, $true, 1024, $true)
+    try { $existing = $reader.ReadToEnd() } finally { $reader.Dispose() }
+    $lines = foreach ($line in (Get-Content (Join-Path $PSScriptRoot '../.env.example'))) {
+        if ($line -notmatch '^([A-Z_]+)=(.*)$') { continue }
+        $name = $Matches[1]
+        $value = $Matches[2]
+        if ($existing -match "(?m)^$name=") { continue }
+        if ($name.EndsWith('_PASSWORD') -or $name.EndsWith('_TOKEN')) {
+            $bytes = [byte[]]::new(32)
+            [Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+            $value = 'Local9-' + [Convert]::ToHexString($bytes)
+        }
+        "$name=$value"
+    }
+    if ($lines) {
+        $prefix = if ($existing -and !$existing.EndsWith([char]10)) { [char]10 } else { '' }
+        $data = [Text.Encoding]::UTF8.GetBytes($prefix + ($lines -join [char]10) + [char]10)
+        $stream.Write($data, 0, $data.Length)
+    }
 } finally {
     $stream.Dispose()
 }
-Write-Host 'Created .env with local development credentials.'
+Write-Host 'Local environment is ready.'
