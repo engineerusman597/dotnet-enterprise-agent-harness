@@ -1,0 +1,50 @@
+@page "/"
+@inject ApiStatusClient Client
+@inject IHttpContextAccessor ContextAccessor
+<PageTitle>Dashboard · Enterprise AI Agent Harness</PageTitle>
+<div class="titlebar">
+    <div><div class="kicker">System dashboard</div><h1>Operational overview</h1></div>
+    <a class="refresh" href="/">↻ &nbsp; Refresh status</a>
+</div>
+<section class="summary" aria-label="System status">
+    <div class="summary-text">
+        <div class="kicker">System status</div>
+        <h2><i class="dot @SummaryClass"></i>@Summary</h2>
+        <p>@Description</p>
+    </div>
+    <div class="timestamp">Last checked<br /><time datetime="@checkedAt.ToString("O")">@checkedAt.ToString("HH:mm:ss") UTC</time></div>
+</section>
+<section class="panel">
+    <h2>Dependency checks</h2>
+    <table>
+        <thead><tr><th>Check</th><th>Endpoint</th><th>HTTP</th><th>Status</th></tr></thead>
+        <tbody>
+            @foreach (var probe in probes)
+            {
+                <tr><th scope="row">@probe.Label</th><td><code>@probe.Path</code></td><td>@(probe.StatusCode?.ToString() ?? "—")</td>
+                    <td><span class="pill @probe.State.ToString().ToLowerInvariant()"><i></i>@probe.State</span></td></tr>
+            }
+        </tbody>
+    </table>
+</section>
+<div class="details">
+    <section class="panel"><div class="kicker">Source database</div><h2>Commerce</h2><p>SQL Server sample with two synthetic tenants. Readiness checks the installed schema version using a dedicated SQL login.</p></section>
+    <section class="panel"><div class="kicker">Local MCP host</div><h2>Host identification</h2><p>The stdio server exposes <code>host_info</code> for compatible clients. Start it separately from the web stack.</p></section>
+</div>
+
+@code {
+    private ProbeResult[] probes = [];
+    private DateTimeOffset checkedAt;
+    private bool AllHealthy => probes.All(p => p.State == ProbeState.Healthy);
+    private bool HasFailure => probes.Any(p => p.State == ProbeState.Unhealthy);
+    private string Summary => AllHealthy ? "Operational" : HasFailure ? "Degraded" : "Status unknown";
+    private string SummaryClass => AllHealthy ? "healthy" : HasFailure ? "unhealthy" : "unknown";
+    private string Description => AllHealthy ? "The API and commerce source passed both checks."
+        : HasFailure ? "A dependency reported that it is unavailable." : "A health endpoint could not be verified.";
+
+    protected override async Task OnInitializedAsync()
+    {
+        probes = await Client.CheckAsync(ContextAccessor.HttpContext?.RequestAborted ?? CancellationToken.None);
+        checkedAt = DateTimeOffset.UtcNow;
+    }
+}

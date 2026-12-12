@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../AgentHarness.Application/AgentHarness.Application.csproj" />
+    <PackageReference Include="Microsoft.Data.SqlClient" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+</Project>

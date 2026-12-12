@@ -1,0 +1,24 @@
+@inherits LayoutComponentBase
+<a class="skip" href="#content">Skip to content</a>
+<div class="workspace">
+    <aside>
+        <div class="identity"><span class="monogram" aria-hidden="true">H</span><span>Enterprise AI<br /><strong>Agent Harness</strong></span></div>
+        <nav aria-label="Workspace">
+            <p class="nav-label">Workspace</p>
+            <a href="/" class="selected" aria-current="page"><span aria-hidden="true">▦</span> Dashboard</a>
+            @foreach (var module in Modules)
+            {
+                <span class="inactive" aria-disabled="true">@module <small>Planned</small></span>
+            }
+        </nav>
+        <footer>Enterprise AI Agent Harness<br /><span>.NET 10 · Foundation</span></footer>
+    </aside>
+    <div class="surface">
+        <header><span>Workspace <b>/</b> Dashboard</span><span class="local">Local development</span></header>
+        <main id="content">@Body</main>
+    </div>
+</div>
+
+@code {
+    private static readonly string[] Modules = ["Agent Playground", "Semantic Catalog", "MCP Tools", "Execution Traces", "Schema Changes", "Settings"];
+}

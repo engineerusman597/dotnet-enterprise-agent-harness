@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AgentHarness.Domain/AgentHarness.Domain.csproj" />
+    <Project Path="src/AgentHarness.Application/AgentHarness.Application.csproj" />
+    <Project Path="src/AgentHarness.Infrastructure/AgentHarness.Infrastructure.csproj" />
+    <Project Path="src/AgentHarness.Runtime/AgentHarness.Runtime.csproj" />
+    <Project Path="src/AgentHarness.Semantic/AgentHarness.Semantic.csproj" />
+    <Project Path="src/AgentHarness.McpServer/AgentHarness.McpServer.csproj" />
+    <Project Path="src/AgentHarness.Api/AgentHarness.Api.csproj" />
+    <Project Path="src/AgentHarness.Web/AgentHarness.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AgentHarness.UnitTests/AgentHarness.UnitTests.csproj" />
+    <Project Path="tests/AgentHarness.IntegrationTests/AgentHarness.IntegrationTests.csproj" />
+    <Project Path="tests/AgentHarness.EvaluationTests/AgentHarness.EvaluationTests.csproj" />
+  </Folder>
+</Solution>
