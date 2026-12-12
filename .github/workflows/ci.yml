@@ -45,6 +45,9 @@ jobs:
           curl --fail --silent --show-error http://127.0.0.1:5180/health/ready
           curl --fail --silent --show-error http://127.0.0.1:5180/openapi/v1.json > /dev/null
           curl --fail --silent --show-error http://127.0.0.1:5181/ | grep -F 'Operational</h2>'
+      - name: Verify bounded agent executions
+        shell: pwsh
+        run: ./scripts/Test-AgentRun.ps1
       - name: Verify dependency failure and recovery
         run: |
           docker compose stop sql

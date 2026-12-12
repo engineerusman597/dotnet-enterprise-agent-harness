@@ -1,6 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
     <ProjectReference Include="../AgentHarness.Infrastructure/AgentHarness.Infrastructure.csproj" />
+    <ProjectReference Include="../AgentHarness.Runtime/AgentHarness.Runtime.csproj" />
+    <PackageReference Include="AWS.Bedrock.MEAI" />
+    <PackageReference Include="ModelContextProtocol.Core" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
   </ItemGroup>
 </Project>

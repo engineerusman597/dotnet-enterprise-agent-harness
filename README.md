@@ -4,7 +4,9 @@
 
 Enterprise databases encode meaning in keys, constraints, views and business definitions. An agent that only sees table names has too little context to interpret revenue, follow tenant boundaries or explain a result. This independent C# portfolio project builds toward a provider-independent runtime that can discover those structures, retrieve approved definitions and authorize each tool call.
 
-**Current milestone — M3, enterprise MCP tools.** A local stdio client can invoke eight typed catalog and reporting tools under a restricted SQL identity. [MCP setup and contracts](docs/McpTools.md)
+**Current milestone — M4, agent runtime.** The authenticated API runs a bounded tool loop with the deterministic provider or a configurable AWS Bedrock adapter. [Runtime and verification](docs/AgentHarness.md)
+
+ A local stdio client can invoke eight typed catalog and reporting tools under a restricted SQL identity. [MCP setup and contracts](docs/McpTools.md)
 
  The catalog worker discovers real SQL Server metadata and publishes immutable versions in a separate database. Review business definitions, inspect ordered relationships, and compare recorded schema changes. [Catalog demonstration](docs/SemanticLayer.md)
 
@@ -65,7 +67,7 @@ dotnet test --solution AgentHarness.slnx -c Release --no-build
 
 ## Roadmap and limits
 
-M2 delivers versioned semantic discovery. M3 delivers typed MCP tools. M4 implements the execution runtime and Bedrock adapter. M5 adds retrieval, M6 the interactive playground, and M7 security and release validation. M1 exposes public health and version information on loopback ports. Tenant-aware relationships protect link integrity. User authentication, database row-level isolation, arbitrary-query execution, model inference and tool policy enforcement belong to later milestones.
+M2 delivers versioned semantic discovery. M3 delivers typed MCP tools. M4 delivers the execution runtime and Bedrock adapter. M5 adds retrieval, M6 the interactive playground, and M7 security and release validation. M1 exposes public health and version information on loopback ports. Tenant-aware relationships protect link integrity. User authentication, database row-level isolation, arbitrary-query execution, model inference and tool policy enforcement belong to later milestones.
 
 - [Getting started and configuration](docs/GettingStarted.md)
 - [Architecture and dependency boundaries](docs/Architecture.md)

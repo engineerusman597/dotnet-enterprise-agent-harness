@@ -6,6 +6,9 @@ COPY src/ src/
 FROM build AS publish-api
 RUN dotnet publish src/AgentHarness.Api -c Release -o /publish
 
+FROM build AS publish-mcp
+RUN dotnet publish src/AgentHarness.McpServer -c Release -o /publish
+
 FROM build AS publish-catalog
 RUN dotnet publish src/AgentHarness.Catalog -c Release -o /publish
 
@@ -23,6 +26,7 @@ COPY --from=publish-catalog /publish .
 ENTRYPOINT ["dotnet", "AgentHarness.Catalog.dll"]
 
 FROM runtime AS api
+COPY --from=publish-mcp /publish /opt/mcp
 COPY --from=publish-api /publish .
 ENTRYPOINT ["dotnet", "AgentHarness.Api.dll"]
 

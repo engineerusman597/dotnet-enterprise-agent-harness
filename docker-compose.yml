@@ -58,6 +58,14 @@ services:
         condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      Agent__McpAssembly: /opt/mcp/AgentHarness.McpServer.dll
+      Agent__Provider: ${AGENT_PROVIDER:-Mock}
+      Agent__ModelId: ${BEDROCK_MODEL_ID:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      Agent__Tenants__1__Token: ${HARNESS_TENANT1_TOKEN:?Run the environment generator}
+      Agent__Tenants__2__Token: ${HARNESS_TENANT2_TOKEN:?Run the environment generator}
+      Agent__Tenants__1__Source: "Server=sql;Database=HarnessCommerce;User ID=harness_tenant1;Password=${HARNESS_TENANT1_PASSWORD};TrustServerCertificate=true;Connect Timeout=4"
+      Agent__Tenants__2__Source: "Server=sql;Database=HarnessCommerce;User ID=harness_tenant2;Password=${HARNESS_TENANT2_PASSWORD};TrustServerCertificate=true;Connect Timeout=4"
       SourceDatabase__ConnectionString: "Server=sql;Database=HarnessCommerce;User ID=harness_probe;Password=${HARNESS_PROBE_PASSWORD:?Generate .env first};Encrypt=True;TrustServerCertificate=True;Connect Timeout=3"
     ports:
       - "127.0.0.1:${API_PORT:-5180}:8080"
