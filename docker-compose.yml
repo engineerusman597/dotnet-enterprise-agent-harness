@@ -2,6 +2,13 @@ name: enterprise-agent-harness
 x-sql-image: &sql-image mcr.microsoft.com/mssql/server:2022-latest@sha256:cf8f0ab2ebe61feec2eed2629061a07d247f791c2a8ddda74a4ac9f06a291718
 
 services:
+  qdrant:
+    image: qdrant/qdrant:v1.20.3@sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649
+    environment:
+      QDRANT__SERVICE__API_KEY: ${HARNESS_VECTOR_TOKEN:?Run the environment generator}
+      QDRANT__SERVICE__READ_ONLY_API_KEY: ${HARNESS_VECTOR_READ_TOKEN:?Run the environment generator}
+    volumes:
+      - vectors:/qdrant/storage
   sql:
     image: *sql-image
     environment:
@@ -42,10 +49,15 @@ services:
     build:
       context: .
       target: catalog
+    volumes:
+      - ./samples/business-knowledge:/knowledge:ro
     depends_on:
       db-init:
         condition: service_completed_successfully
     environment:
+      Knowledge__Url: http://qdrant:6333/
+      Knowledge__Key: ${HARNESS_VECTOR_TOKEN:?Run the environment generator}
+      Knowledge__Root: /knowledge
       Catalog__Source: "Server=sql;Database=HarnessCommerce;User ID=harness_catalog;Password=${HARNESS_CATALOG_PASSWORD:?Run the environment generator};Encrypt=true;TrustServerCertificate=true;Connect Timeout=4"
       Catalog__Store: "Server=sql;Database=HarnessMetadata;User ID=harness_catalog;Password=${HARNESS_CATALOG_PASSWORD:?Run the environment generator};Encrypt=true;TrustServerCertificate=true;Connect Timeout=4"
 
@@ -58,6 +70,8 @@ services:
         condition: service_completed_successfully
     environment:
       ASPNETCORE_ENVIRONMENT: Development
+      Knowledge__Url: http://qdrant:6333/
+      Knowledge__Key: ${HARNESS_VECTOR_READ_TOKEN:?Run the environment generator}
       Agent__McpAssembly: /opt/mcp/AgentHarness.McpServer.dll
       Agent__Provider: ${AGENT_PROVIDER:-Mock}
       Agent__ModelId: ${BEDROCK_MODEL_ID:-}
@@ -93,4 +107,5 @@ services:
       retries: 5
 
 volumes:
+  vectors:
   commerce:

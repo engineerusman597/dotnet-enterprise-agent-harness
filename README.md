@@ -4,7 +4,9 @@
 
 Enterprise databases encode meaning in keys, constraints, views and business definitions. An agent that only sees table names has too little context to interpret revenue, follow tenant boundaries or explain a result. This independent C# portfolio project builds toward a provider-independent runtime that can discover those structures, retrieve approved definitions and authorize each tool call.
 
-**Current milestone — M4, agent runtime.** The authenticated API runs a bounded tool loop with the deterministic provider or a configurable AWS Bedrock adapter. [Runtime and verification](docs/AgentHarness.md)
+**Current milestone — M5, knowledge retrieval.** Qdrant serves cited, tenant-filtered passages from business documents and the versioned schema catalog. [Retrieval and indexing](docs/Retrieval.md)
+
+ The authenticated API runs a bounded tool loop with the deterministic provider or a configurable AWS Bedrock adapter. [Runtime and verification](docs/AgentHarness.md)
 
  A local stdio client can invoke eight typed catalog and reporting tools under a restricted SQL identity. [MCP setup and contracts](docs/McpTools.md)
 

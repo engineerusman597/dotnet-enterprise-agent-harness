@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using AgentHarness.Runtime;
+using AgentHarness.Infrastructure;
 using Amazon.BedrockRuntime;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.AI;
@@ -33,6 +34,13 @@ internal static class AgentEndpoints
 {
     public static void AddAgent(this WebApplicationBuilder builder)
     {
+        builder.Services.AddSingleton<ITextEmbedding, HashEmbedding>();
+        builder.Services.AddHttpClient<KnowledgeIndex>(client =>
+        {
+            if (builder.Configuration["Knowledge:Url"] is string uri) client.BaseAddress = new Uri(uri);
+            client.DefaultRequestHeaders.Add("api-key", builder.Configuration["Knowledge:Key"]);
+            client.Timeout = TimeSpan.FromSeconds(8);
+        });
         builder.Services.AddSingleton<RunHistory>();
         builder.Services.AddSingleton(new SemaphoreSlim(4, 4));
         builder.Services.AddSingleton<IAgentModel>(_ => builder.Configuration["Agent:Provider"] switch
@@ -61,6 +69,8 @@ internal static class AgentEndpoints
         });
         group.MapGet("/runs", (HttpContext ctx, RunHistory history) => history.Read(Tenant(ctx).Key));
         group.MapGet("/settings", (IAgentModel model) => new { provider = model.Name, defaultBudget = new RunBudget() });
+        group.MapGet("/knowledge", async (HttpContext ctx, string query, KnowledgeIndex index, CancellationToken ct) =>
+            query.Length is < 1 or > 512 ? Results.BadRequest() : Results.Ok(await index.SearchAsync(int.Parse(Tenant(ctx).Key), query, 4, ct)));
         group.MapPost("/runs", Execute);
     }
 
@@ -80,7 +90,7 @@ internal static class AgentEndpoints
         {
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
             deadline.CancelAfter(TimeSpan.FromSeconds(budget.Seconds));
-            await using var tools = await OpenTools(config, tenant, deadline.Token);
+            await using var tools = await OpenSession(config, tenant, ctx.RequestServices.GetRequiredService<KnowledgeIndex>(), deadline.Token);
             string prompt = request.Prompt;
             if (previous != null)
             {
@@ -100,6 +110,12 @@ internal static class AgentEndpoints
             return Results.Problem(statusCode: 504, title: "Agent deadline reached");
         }
         finally { capacity.Release(); }
+    }
+
+    internal static async Task<IToolSession> OpenSession(IConfiguration config, IConfigurationSection tenant, KnowledgeIndex index, CancellationToken token)
+    {
+        var tools = await OpenTools(config, tenant, token);
+        return config["Knowledge:Url"] == null ? tools : new KnowledgeSession(tools, index, int.Parse(tenant.Key));
     }
 
     internal static async Task<McpToolSession> OpenTools(IConfiguration config, IConfigurationSection tenant, CancellationToken token)

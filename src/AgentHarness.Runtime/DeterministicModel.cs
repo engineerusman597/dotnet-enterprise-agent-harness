@@ -26,6 +26,15 @@ public sealed partial class DeterministicModel : IAgentModel
             return Task.FromResult(Answer(rows.GetArrayLength() == 0 ? "The report returned no rows." : string.Join("\n", lines)));
         }
 
+        if (text.Contains("policy") || text.Contains("knowledge"))
+        {
+            if (context.Count == 0) return Task.FromResult(Call("search_knowledge", new() { ["query"] = prompt[..Math.Min(prompt.Length, 512)] }));
+            var passages = context[^1].Result.GetProperty("data");
+            if (passages.GetArrayLength() == 0) return Task.FromResult(Answer("No matching knowledge source."));
+            var first = passages[0];
+            return Task.FromResult(Answer($"{first.GetProperty("text")} [{first.GetProperty("source")} / chunk {first.GetProperty("chunk")}]"));
+        }
+
         if (text.Contains("relationship"))
         {
             if (context.Count == 0) return Task.FromResult(Call("find_relationships", new() { ["entity"] = "[dbo].[Orders]" }));
