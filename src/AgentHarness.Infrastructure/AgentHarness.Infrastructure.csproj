@@ -3,6 +3,7 @@
     <ProjectReference Include="../AgentHarness.Application/AgentHarness.Application.csproj" />
     <ProjectReference Include="../AgentHarness.Semantic/AgentHarness.Semantic.csproj" />
     <EmbeddedResource Include="Discovery.sql" />
+    <PackageReference Include="Microsoft.SqlServer.TransactSql.ScriptDom" />
     <PackageReference Include="Microsoft.Data.SqlClient" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>

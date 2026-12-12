@@ -37,6 +37,9 @@ jobs:
         run: |
           docker compose exec -T catalog dotnet AgentHarness.Catalog.dll sync
           docker compose exec -T catalog dotnet AgentHarness.Catalog.dll show | jq -e '.Version >= 1 and (.Entities | any(.Schema.Label == "Products"))'
+      - name: Exercise tenant reporting over MCP
+        shell: pwsh
+        run: ./scripts/Test-McpHost.ps1 -Commerce
       - name: Check dashboard and public API
         run: |
           curl --fail --silent --show-error http://127.0.0.1:5180/health/ready

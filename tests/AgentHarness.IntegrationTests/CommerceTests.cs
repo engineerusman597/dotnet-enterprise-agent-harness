@@ -7,7 +7,8 @@ using Microsoft.Extensions.Configuration;
 namespace AgentHarness.IntegrationTests;
 
 [Trait("Category", "Docker")]
-public sealed class CommerceTests(CommerceFixture database) : IClassFixture<CommerceFixture>
+[Collection("Commerce")]
+public sealed class CommerceTests(CommerceFixture database)
 {
     [Fact]
     public async Task ProvisioningCanRunTwiceWithIdenticalMetrics()

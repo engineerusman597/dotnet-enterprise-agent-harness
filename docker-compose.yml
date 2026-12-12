@@ -30,6 +30,8 @@ services:
         condition: service_healthy
     environment:
       SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD:?Generate .env first}
+      HARNESS_TENANT1_PASSWORD: ${HARNESS_TENANT1_PASSWORD:?Run the environment generator}
+      HARNESS_TENANT2_PASSWORD: ${HARNESS_TENANT2_PASSWORD:?Run the environment generator}
       HARNESS_CATALOG_PASSWORD: ${HARNESS_CATALOG_PASSWORD:?Run the environment generator}
       HARNESS_PROBE_PASSWORD: ${HARNESS_PROBE_PASSWORD:?Generate .env first}
     volumes:

@@ -1,5 +1,5 @@
 #requires -Version 7.2
-param([ValidateSet('Release','Debug')] [string] $Configuration = 'Release')
+param([ValidateSet('Release','Debug')] [string] $Configuration = 'Release', [switch] $Commerce)
 $ErrorActionPreference = 'Stop'
 $assembly = Resolve-Path (Join-Path $PSScriptRoot "../src/AgentHarness.McpServer/bin/$Configuration/net10.0/AgentHarness.McpServer.dll")
 $start = [Diagnostics.ProcessStartInfo]::new('dotnet')
@@ -7,6 +7,15 @@ $start.ArgumentList.Add($assembly.Path)
 $start.UseShellExecute = $false
 $start.RedirectStandardInput = $true
 $start.RedirectStandardOutput = $true
+if ($Commerce) {
+    $settings = Get-Content (Join-Path $PSScriptRoot '../.env') | Where-Object { $_ -match '^[A-Z0-9_]+=' } | ConvertFrom-StringData
+    $sqlPort = $settings.SQL_PORT
+    $password = $settings.HARNESS_TENANT1_PASSWORD
+    if (!$sqlPort -or !$password) { throw 'Generate the local environment and start Compose first.' }
+    $connection = "Server=127.0.0.1,$sqlPort;User ID=harness_tenant1;Password=$password;TrustServerCertificate=true;Connect Timeout=4"
+    $start.Environment['Tools__Source'] = "$connection;Database=HarnessCommerce"
+    $start.Environment['Tools__Store'] = "$connection;Database=HarnessMetadata"
+}
 $process = [Diagnostics.Process]::Start($start)
 function Send-Frame($frame) {
     $process.StandardInput.WriteLine(($frame | ConvertTo-Json -Compress -Depth 8))
@@ -28,10 +37,22 @@ try {
     Send-Frame @{ jsonrpc='2.0'; method='notifications/initialized' }
     Send-Frame @{ jsonrpc='2.0'; id=2; method='tools/list'; params=@{} }
     $catalog = Read-Reply 2
-    if ($catalog.tools.Count -ne 1 -or $catalog.tools[0].name -ne 'host_info') { throw 'Unexpected tool catalog.' }
+    $expected = if ($Commerce) { 9 } else { 1 }
+    if ($catalog.tools.Count -ne $expected -or 'host_info' -notin $catalog.tools.name) { throw 'Unexpected tool catalog.' }
     Send-Frame @{ jsonrpc='2.0'; id=3; method='tools/call'; params=@{ name='host_info'; arguments=@{} } }
     $reply = Read-Reply 3
-    if ($reply.isError -or $reply.content[0].text -ne 'Enterprise AI Agent Harness / M1') { throw 'Unexpected tool output.' }
+    if ($reply.isError -or $reply.content[0].text -ne 'Enterprise AI Agent Harness / M3') { throw 'Unexpected tool output.' }
+    if ($Commerce) {
+        Send-Frame @{ jsonrpc='2.0'; id=4; method='tools/call'; params=@{ name='execute_readonly_query'; arguments=@{
+            sql='SELECT * FROM report.MonthlyCashflow'; month='2026-11'; limit=1
+        } } }
+        $result = (Read-Reply 4).structuredContent
+        if ($result.status -ne 'ok' -or $result.data.rows[0].captured -ne 130) { throw 'Incorrect tenant report.' }
+        Send-Frame @{ jsonrpc='2.0'; id=5; method='tools/call'; params=@{ name='find_relationships'; arguments=@{ entity='[dbo].[Orders]' } } }
+        $edges = (Read-Reply 5).structuredContent
+        if ($edges.status -ne 'ok' -or 'FK_Orders_Customers' -notin $edges.data.key.name) { throw 'Missing catalog relationship.' }
+        Write-Host 'Verified reporting and relationship tools through MCP.'
+    }
     Write-Host "MCP $($hello.protocolVersion) initialized, discovered host_info and verified its response."
 } finally {
     $process.StandardInput.Close()

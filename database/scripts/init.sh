@@ -14,5 +14,9 @@ if [[ ! ${HARNESS_CATALOG_PASSWORD:-} =~ ^[a-zA-Z0-9_!-]{20,96}$ ]]; then
     exit 1
 fi
 "${sqlcmd[@]}" -U sa -i scripts/catalog.sql
+for secret in "${HARNESS_TENANT1_PASSWORD:-}" "${HARNESS_TENANT2_PASSWORD:-}"; do
+    [[ $secret =~ ^[a-zA-Z0-9_!-]{20,96}$ ]] || { echo "Generate reporting credentials." >&2; exit 1; }
+done
+"${sqlcmd[@]}" -U sa -i scripts/reporting.sql
 SQLCMDPASSWORD="$HARNESS_PROBE_PASSWORD" "${sqlcmd[@]}" -U harness_probe -d HarnessCommerce \
     -Q "SET NOCOUNT ON; IF NOT EXISTS (SELECT 1 FROM dbo.SampleVersion WHERE Version = 1) THROW 51110, 'Source unavailable.', 1;"

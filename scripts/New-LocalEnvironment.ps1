@@ -6,7 +6,7 @@ try {
     $reader = [IO.StreamReader]::new($stream, [Text.Encoding]::UTF8, $true, 1024, $true)
     try { $existing = $reader.ReadToEnd() } finally { $reader.Dispose() }
     $lines = foreach ($line in (Get-Content (Join-Path $PSScriptRoot '../.env.example'))) {
-        if ($line -notmatch '^([A-Z_]+)=(.*)$') { continue }
+        if ($line -notmatch '^([A-Z0-9_]+)=(.*)$') { continue }
         $name = $Matches[1]
         $value = $Matches[2]
         if ($existing -match "(?m)^$name=") { continue }

@@ -4,7 +4,8 @@ using Microsoft.Data.SqlClient;
 namespace AgentHarness.IntegrationTests;
 
 [Trait("Category", "Docker")]
-public sealed class SemanticTests(CommerceFixture fixture) : IClassFixture<CommerceFixture>
+[Collection("Commerce")]
+public sealed class SemanticTests(CommerceFixture fixture)
 {
     [Fact]
     public async Task CatalogDiscoversChangesAndPreservesReviewHistory()
@@ -25,7 +26,7 @@ public sealed class SemanticTests(CommerceFixture fixture) : IClassFixture<Comme
         Assert.Equal(["TenantId", "CustomerId"], relationship.Parts.Select(p => p.TargetColumn));
         var products = Assert.Single(first.Entities, e => e.Schema.Label == "Products");
         Assert.Equal("inferred", products.Definition.Status);
-        Assert.NotNull(Assert.Single(first.Entities, e => e.Schema.Label == "MonthlyCashflow").Definition.Metric);
+        Assert.NotNull(Assert.Single(first.Entities, e => e.Schema.Name == "[dbo].[MonthlyCashflow]").Definition.Metric);
         var reviewed = await catalog.ApproveAsync(first.Version, products.Schema.Name, "Sellable catalog goods.",
             ["merchandise"], null, "fixture-reviewer", token);
         await Assert.ThrowsAsync<InvalidOperationException>(() => catalog.ApproveAsync(first.Version, products.Schema.Name,
