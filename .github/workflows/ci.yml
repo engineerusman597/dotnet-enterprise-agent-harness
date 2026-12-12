@@ -1,0 +1,51 @@
+name: Foundation CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.4xx'
+      - run: dotnet restore AgentHarness.slnx
+      - run: dotnet build AgentHarness.slnx -c Release --no-restore
+      - run: dotnet format AgentHarness.slnx whitespace --verify-no-changes --no-restore
+      - name: API and architecture tests
+        run: dotnet test --project tests/AgentHarness.UnitTests/AgentHarness.UnitTests.csproj -c Release --no-build
+      - name: SQL Server integration tests
+        run: dotnet test --project tests/AgentHarness.IntegrationTests/AgentHarness.IntegrationTests.csproj -c Release --no-build
+      - name: MCP stdio protocol smoke test
+        shell: pwsh
+        run: ./scripts/Test-McpHost.ps1
+      - name: Generate disposable Compose configuration
+        shell: pwsh
+        run: ./scripts/New-LocalEnvironment.ps1
+      - run: docker compose config --quiet
+      - run: docker compose up -d --build --wait --wait-timeout 240
+      - name: Check dashboard and public API
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:5180/health/ready
+          curl --fail --silent --show-error http://127.0.0.1:5180/openapi/v1.json > /dev/null
+          curl --fail --silent --show-error http://127.0.0.1:5181/ | grep -F 'Operational</h2>'
+      - name: Verify dependency failure and recovery
+        run: |
+          docker compose stop sql
+          curl --fail --silent --show-error http://127.0.0.1:5180/health/live
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:5180/health/ready)" = 503
+          curl --fail --silent --show-error http://127.0.0.1:5181/ | grep -F 'Degraded</h2>'
+          docker compose up -d --wait --wait-timeout 180
+          curl --fail --silent --show-error http://127.0.0.1:5180/health/ready
+      - name: Stop ephemeral CI services
+        if: always() && hashFiles('.env') != ''
+        run: docker compose down

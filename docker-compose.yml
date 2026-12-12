@@ -1,0 +1,74 @@
+name: enterprise-agent-harness
+x-sql-image: &sql-image mcr.microsoft.com/mssql/server:2022-latest@sha256:cf8f0ab2ebe61feec2eed2629061a07d247f791c2a8ddda74a4ac9f06a291718
+
+services:
+  sql:
+    image: *sql-image
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Generate .env first}
+    ports:
+      - "127.0.0.1:${SQL_PORT:-14333}:1433"
+    volumes:
+      - commerce:/var/opt/mssql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          SQLCMDPASSWORD="$$MSSQL_SA_PASSWORD" /opt/mssql-tools18/bin/sqlcmd -b -C -S localhost -U sa
+          -Q "IF DB_ID(N'HarnessCommerce') IS NULL SELECT 1 ELSE EXEC(N'USE HarnessCommerce; SELECT 1')" >/dev/null
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  db-init:
+    image: *sql-image
+    depends_on:
+      sql:
+        condition: service_healthy
+    environment:
+      SQLCMDPASSWORD: ${MSSQL_SA_PASSWORD:?Generate .env first}
+      HARNESS_PROBE_PASSWORD: ${HARNESS_PROBE_PASSWORD:?Generate .env first}
+    volumes:
+      - ./database:/database:ro
+    entrypoint: ["bash", "/database/scripts/init.sh"]
+
+  api:
+    build:
+      context: .
+      target: api
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      SourceDatabase__ConnectionString: "Server=sql;Database=HarnessCommerce;User ID=harness_probe;Password=${HARNESS_PROBE_PASSWORD:?Generate .env first};Encrypt=True;TrustServerCertificate=True;Connect Timeout=3"
+    ports:
+      - "127.0.0.1:${API_PORT:-5180}:8080"
+    healthcheck:
+      test: ["CMD", "bash", "/app/http-health.sh", "/health/ready"]
+      interval: 10s
+      timeout: 6s
+      retries: 5
+
+  web:
+    build:
+      context: .
+      target: web
+    depends_on:
+      api:
+        condition: service_started
+    environment:
+      Api__BaseUrl: http://api:8080
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5181}:8080"
+    healthcheck:
+      test: ["CMD", "bash", "/app/http-health.sh", "/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  commerce:
